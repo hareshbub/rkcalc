@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemistry Workspace | RK Calculator</title>
+  <style>
+    :root {
+        /* New White Theme Palette */
+        --bg-main: #f8fafc;
+        --sidebar-bg: #ffffff;
+        --glass-white: rgba(255, 255, 255, 0.8);
+        --chem-accent: #2563eb; /* Lab Blue */
+        --text-dark: #1e293b;
+        --text-muted: #64748b;
+        --card-border: #e2e8f0;
+        --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    * { box-sizing: border-box; transition: all 0.25s ease; }
+
+    body {
+        margin: 0;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-dark);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+    }
+
+    .brand-header {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 100;
+    }
+
+    .brand-header h1 {
+        font-size: 1.1rem;
+        font-weight: 800;
+        margin: 0;
+        padding: 8px 18px;
+        background: white;
+        color: var(--chem-accent);
+        border-radius: 8px;
+        border: 1px solid var(--card-border);
+        box-shadow: var(--shadow);
+        letter-spacing: 0.5px;
+    }
+
+    .workspace-container { display: flex; width: 100%; height: 100vh; }
+
+    /* Left Side: Formula Scroller */
+    .formula-sidebar {
+        width: 40%;
+        padding: 100px 30px 40px;
+        overflow-y: auto;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--card-border);
+    }
+
+    .formula-sidebar::-webkit-scrollbar { width: 4px; }
+    .formula-sidebar::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 10px; }
+
+    .formula-card {
+        background: white;
+        padding: 18px;
+        margin-bottom: 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        border: 1px solid var(--card-border);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .formula-card:hover {
+        border-color: var(--chem-accent);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.1);
+    }
+
+    .formula-card.active {
+        background: var(--chem-accent);
+        border-color: var(--chem-accent);
+    }
+
+    .formula-card.active span { color: white !important; }
+
+    .formula-card .tech-name {
+        font-size: 0.65rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+    }
+
+    .formula-card .display-name {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-dark);
+    }
+
+    /* Right Side: Execution Zone */
+    .execution-zone {
+        width: 60%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 40px;
+        background: #f1f5f9; /* Slightly darker contrast */
+    }
+
+    .calc-panel {
+        width: 100%;
+        max-width: 450px;
+        background: white;
+        border: 1px solid var(--card-border);
+        padding: 45px;
+        border-radius: 24px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+        text-align: center;
+        display: none;
+        animation: slideUp 0.4s ease-out;
+    }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .placeholder-text {
+        font-size: 1rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        letter-spacing: 1px;
+    }
+
+    input {
+        width: 100%;
+        padding: 14px;
+        margin: 12px 0;
+        background: #f8fafc;
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        color: var(--text-dark);
+        font-size: 1rem;
+        outline: none;
+    }
+
+    input:focus {
+        border-color: var(--chem-accent);
+        background: white;
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+
+    button {
+        width: 100%;
+        padding: 16px;
+        background: var(--chem-accent);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        cursor: pointer;
+        margin-top: 15px;
+        box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+    }
+
+    button:hover {
+        background: #1d4ed8;
+        transform: translateY(-1px);
+    }
+
+    .result-box {
+        margin-top: 30px;
+        border-top: 2px dashed #f1f5f9;
+        padding-top: 25px;
+    }
+
+    .result-value {
+        font-size: 3rem;
+        font-weight: 800;
+        color: var(--text-dark);
+    }
+
+    #unit {
+        color: var(--text-muted);
+        font-weight: 500;
+        margin-top: 5px;
+    }
+
+    @media (max-width: 800px) {
+        body { overflow-y: auto; height: auto; }
+        .workspace-container { flex-direction: column; }
+        .formula-sidebar, .execution-zone { width: 100%; height: auto; }
+        .formula-sidebar { height: 400px; padding-top: 80px; }
+    }
+</style>
+</head>
+<body>
+
+    <div class="brand-header">
+        <h1>RK CHEMISTRY ANALYZER</h1>
+    </div>
+
+    <div class="workspace-container">
+        <div class="formula-sidebar">
+            <div class="formula-card" onclick="loadChem('mole', this)">
+                <span class="tech-name">Stoichiometry</span>
+                <span class="display-name">Mole Concept (n = m/M)</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('molarity', this)">
+                <span class="tech-name">Concentration</span>
+                <span class="display-name">Molarity (M = n/V)</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('density', this)">
+                <span class="tech-name">Physical Property</span>
+                <span class="display-name">Density (d = m/V)</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('percent', this)">
+                <span class="tech-name">Analysis</span>
+                <span class="display-name">Percentage Composition</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('gas', this)">
+                <span class="tech-name">Thermodynamics</span>
+                <span class="display-name">Ideal Gas (PV = nRT)</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('avogadro', this)">
+                <span class="tech-name">Fundamental Constant</span>
+                <span class="display-name">Number of Particles</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('ph', this)">
+                <span class="tech-name">Equilibrium</span>
+                <span class="display-name">pH Scale (-log[H+])</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('normality', this)">
+                <span class="tech-name">Volumetric Analysis</span>
+                <span class="display-name">Normality (N = n*M)</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('empirical', this)">
+                <span class="tech-name">Molecular Theory</span>
+                <span class="display-name">Empirical vs Molecular</span>
+            </div>
+            <div class="formula-card" onclick="loadChem('dilution', this)">
+                <span class="tech-name">Solution Prep</span>
+                <span class="display-name">Dilution (M1V1 = M2V2)</span>
+            </div>
+        </div>
+
+        <div class="execution-zone">
+            <div id="placeholder" class="placeholder-text">WAITING FOR REAGENTS...</div>
+            <div id="calcPanel" class="calc-panel">
+                <h2 id="panelTitle" style="color:var(--chem-emerald)">REACTION</h2>
+                <div id="inputContainer"></div>
+                <button onclick="calculateChem()">Execute Analysis</button>
+                <div class="result-box">
+                    <div id="resultOutput" class="result-value">---</div>
+                    <div id="unit" style="font-size: 0.8rem; opacity: 0.6;">Units</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let activeType = '';
+
+        function loadChem(type, element) {
+            document.querySelectorAll('.formula-card').forEach(c => c.classList.remove('active'));
+            element.classList.add('active');
+            document.getElementById('placeholder').style.display = 'none';
+            document.getElementById('calcPanel').style.display = 'block';
+
+            activeType = type;
+            const container = document.getElementById('inputContainer');
+            const title = document.getElementById('panelTitle');
+            const unit = document.getElementById('unit');
+            container.innerHTML = '';
+
+            const configs = {
+                mole: { title: "Mole Count", inputs: ["Given Mass (g)", "Molar Mass (g/mol)"], unit: "Moles (n)" },
+                molarity: { title: "Molarity", inputs: ["Moles of Solute", "Volume of Soln (L)"], unit: "mol/L (M)" },
+                density: { title: "Density", inputs: ["Mass (g)", "Volume (mL)"], unit: "g/mL" },
+                percent: { title: "% Composition", inputs: ["Element Mass", "Total Compound Mass"], unit: "Percentage (%)" },
+                gas: { title: "Pressure (Ideal Gas)", inputs: ["Moles (n)", "Temp (K)", "Volume (L)"], unit: "Atmospheres (atm) [R=0.0821]" },
+                avogadro: { title: "Particle Count", inputs: ["Moles (n)"], unit: "Particles [Nₐ = 6.022e23]" },
+                ph: { title: "pH Calculation", inputs: ["H+ Concentration"], unit: "pH Units" },
+                normality: { title: "Normality", inputs: ["n-factor", "Molarity (M)"], unit: "Normal (N)" },
+                empirical: { title: "Molecular Mass", inputs: ["Empirical Mass", "n-factor"], unit: "Molecular Mass" },
+                dilution: { title: "Final Volume (V2)", inputs: ["M1 (initial)", "V1 (initial)", "M2 (final)"], unit: "Liters (V2)" }
+            };
+
+            const config = configs[type];
+            title.innerText = config.title;
+            unit.innerText = config.unit;
+            config.inputs.forEach((ph, i) => {
+                const input = document.createElement('input');
+                input.type = "number";
+                input.placeholder = ph;
+                input.id = `in${i}`;
+                container.appendChild(input);
+            });
+        }
+
+        function calculateChem() {
+            const v0 = +document.getElementById('in0')?.value || 0;
+            const v1 = +document.getElementById('in1')?.value || 0;
+            const v2 = +document.getElementById('in2')?.value || 0;
+            let res = 0;
+
+            switch(activeType) {
+                case 'mole': res = v0 / v1; break;
+                case 'molarity': res = v0 / v1; break;
+                case 'density': res = v0 / v1; break;
+                case 'percent': res = (v0 / v1) * 100; break;
+                case 'gas': res = (v0 * 0.0821 * v1) / v2; break; // PV = nRT -> P = nRT/V
+                case 'avogadro': res = v0 * 6.022e23; break;
+                case 'ph': res = -Math.log10(v0); break;
+                case 'normality': res = v0 * v1; break;
+                case 'empirical': res = v0 * v1; break;
+                case 'dilution': res = (v0 * v1) / v2; break; // M1V1 = M2V2 -> V2 = M1V1/M2
+            }
+
+            if (activeType === 'avogadro') {
+                document.getElementById('resultOutput').innerText = res.toExponential(3);
+            } else {
+                document.getElementById('resultOutput').innerText = isFinite(res) ? res.toFixed(2) : "Error";
+            }
+        }
+    </script>
+</body>
+</html>

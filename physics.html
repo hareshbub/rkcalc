@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Workspace | RK Calculator</title>
+   <style>
+    :root {
+        /* Physics White Theme Palette */
+        --bg-main: #f3f4f6;
+        --sidebar-bg: #ffffff;
+        --physics-accent: #0891b2; /* Deep Electric Teal */
+        --text-dark: #111827;
+        --text-muted: #6b7280;
+        --border-color: #e5e7eb;
+        --panel-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+    }
+
+    * { box-sizing: border-box; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    body {
+        margin: 0;
+        font-family: 'Inter', system-ui, sans-serif;
+        background-color: var(--bg-main);
+        color: var(--text-dark);
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+    }
+
+    .brand-header {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 100;
+    }
+
+    .brand-header h1 {
+        font-size: 1rem;
+        font-weight: 800;
+        margin: 0;
+        padding: 8px 16px;
+        background: white;
+        color: var(--physics-accent);
+        border-radius: 6px;
+        border-bottom: 3px solid var(--physics-accent);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        letter-spacing: 0.5px;
+    }
+
+    .workspace-container { display: flex; width: 100%; height: 100vh; }
+
+    /* Left Side: Formula Scroller */
+    .formula-sidebar {
+        width: 45%;
+        padding: 100px 40px 40px;
+        overflow-y: auto;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--border-color);
+    }
+
+    .formula-sidebar::-webkit-scrollbar { width: 4px; }
+    .formula-sidebar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+
+    .formula-card {
+        background: #ffffff;
+        padding: 20px;
+        margin-bottom: 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        border: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .formula-card:hover {
+        border-color: var(--physics-accent);
+        transform: translateX(8px);
+        background: #f0f9ff;
+    }
+
+    .formula-card.active {
+        background: var(--physics-accent);
+        border-color: var(--physics-accent);
+    }
+
+    .formula-card.active span { color: white !important; }
+
+    .formula-card .tech-name {
+        font-size: 0.65rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        margin-bottom: 4px;
+        letter-spacing: 0.5px;
+    }
+
+    .formula-card .display-name {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--text-dark);
+    }
+
+    /* Right Side: Execution Zone */
+    .execution-zone {
+        width: 55%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 40px;
+        background: radial-gradient(circle at 50% 50%, #ffffff 0%, #f3f4f6 100%);
+    }
+
+    .calc-panel {
+        width: 100%;
+        max-width: 440px;
+        background: white;
+        border: 1px solid var(--border-color);
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: var(--panel-shadow);
+        text-align: center;
+        display: none;
+        animation: panelAppear 0.4s ease-out;
+    }
+
+    @keyframes panelAppear {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .placeholder-text {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #9ca3af;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    input {
+        width: 100%;
+        padding: 15px;
+        margin: 10px 0;
+        background: #f9fafb;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--text-dark);
+        font-size: 1rem;
+        outline: none;
+    }
+
+    input:focus {
+        border-color: var(--physics-accent);
+        background: white;
+        box-shadow: 0 0 0 4px rgba(8, 145, 178, 0.1);
+    }
+
+    button {
+        width: 100%;
+        padding: 16px;
+        background: var(--physics-accent);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 700;
+        text-transform: uppercase;
+        cursor: pointer;
+        margin-top: 15px;
+        letter-spacing: 1px;
+    }
+
+    button:hover {
+        background: #0e7490;
+        box-shadow: 0 4px 12px rgba(8, 145, 178, 0.2);
+    }
+
+    .result-box {
+        margin-top: 30px;
+        border-top: 2px solid #f3f4f6;
+        padding-top: 20px;
+    }
+
+    .result-value {
+        font-size: 3rem;
+        font-weight: 800;
+        color: var(--text-dark);
+        margin-bottom: 5px;
+    }
+
+    #unit {
+        font-weight: 600;
+        color: var(--physics-accent);
+        background: #ecfeff;
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+    }
+
+    @media (max-width: 800px) {
+        body { overflow-y: auto; height: auto; }
+        .workspace-container { flex-direction: column; }
+        .formula-sidebar, .execution-zone { width: 100%; height: auto; }
+        .formula-sidebar { height: 350px; padding-top: 80px; }
+    }
+</style>
+    <div class="brand-header">
+        <h1>RK PHYSICS LAB</h1>
+    </div>
+
+    <div class="workspace-container">
+        <div class="formula-sidebar">
+            <div class="formula-card" onclick="loadPhysics('speed', this)">
+                <span class="tech-name">Kinematics</span>
+                <span class="display-name">Speed Formula</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('motion1', this)">
+                <span class="tech-name">Linear Dynamics</span>
+                <span class="display-name">First Equation (v = u + at)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('force', this)">
+                <span class="tech-name">Newtonian Mechanics</span>
+                <span class="display-name">Force (F = ma)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('work', this)">
+                <span class="tech-name">Energy & Work</span>
+                <span class="display-name">Work Done (W = Fd)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('power', this)">
+                <span class="tech-name">Power</span>
+                <span class="display-name">Power (P = W/t)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('ke', this)">
+                <span class="tech-name">Energy</span>
+                <span class="display-name">Kinetic Energy (½mv²)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('pe', this)">
+                <span class="tech-name">Gravitation</span>
+                <span class="display-name">Potential Energy (mgh)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('ohm', this)">
+                <span class="tech-name">Electrodynamics</span>
+                <span class="display-name">Ohm's Law (V = IR)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('density', this)">
+                <span class="tech-name">Fluid Mechanics</span>
+                <span class="display-name">Density (ρ = m/V)</span>
+            </div>
+            <div class="formula-card" onclick="loadPhysics('wave', this)">
+                <span class="tech-name">Oscillations</span>
+                <span class="display-name">Wave Speed (v = fλ)</span>
+            </div>
+        </div>
+
+        <div class="execution-zone">
+            <div id="placeholder" class="placeholder-text">INITIATE PHYSICS CALCULATION</div>
+            <div id="calcPanel" class="calc-panel">
+                <h2 id="panelTitle" style="color:var(--physics-cyan)">FORMULA</h2>
+                <div id="inputContainer"></div>
+                <button onclick="calculatePhysics()">Solve Equation</button>
+                <div class="result-box">
+                    <div id="resultOutput" class="result-value">---</div>
+                    <div id="unit" style="font-size: 0.8rem; opacity: 0.6;">Units</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let activeType = '';
+
+        function loadPhysics(type, element) {
+            document.querySelectorAll('.formula-card').forEach(c => c.classList.remove('active'));
+            element.classList.add('active');
+            document.getElementById('placeholder').style.display = 'none';
+            document.getElementById('calcPanel').style.display = 'block';
+
+            activeType = type;
+            const container = document.getElementById('inputContainer');
+            const title = document.getElementById('panelTitle');
+            const unit = document.getElementById('unit');
+            container.innerHTML = '';
+
+            const configs = {
+                speed: { title: "Speed Calculation", inputs: ["Distance (m)", "Time (s)"], unit: "m/s" },
+                motion1: { title: "Final Velocity", inputs: ["Initial Velocity (u)", "Acceleration (a)", "Time (t)"], unit: "m/s" },
+                force: { title: "Force Calculation", inputs: ["Mass (kg)", "Acceleration (a)"], unit: "Newtons (N)" },
+                work: { title: "Work Done", inputs: ["Force (N)", "Distance (m)"], unit: "Joules (J)" },
+                power: { title: "Power Output", inputs: ["Work (J)", "Time (s)"], unit: "Watts (W)" },
+                ke: { title: "Kinetic Energy", inputs: ["Mass (kg)", "Velocity (v)"], unit: "Joules (J)" },
+                pe: { title: "Potential Energy", inputs: ["Mass (kg)", "Height (h)"], unit: "Joules (J) [g=9.8]" },
+                ohm: { title: "Voltage (Ohm's Law)", inputs: ["Current (I)", "Resistance (R)"], unit: "Volts (V)" },
+                density: { title: "Density", inputs: ["Mass (kg)", "Volume (m³)"], unit: "kg/m³" },
+                wave: { title: "Wave Speed", inputs: ["Frequency (f)", "Wavelength (λ)"], unit: "m/s" }
+            };
+
+            const config = configs[type];
+            title.innerText = config.title;
+            unit.innerText = config.unit;
+            config.inputs.forEach((ph, i) => {
+                const input = document.createElement('input');
+                input.type = "number";
+                input.placeholder = ph;
+                input.id = `in${i}`;
+                container.appendChild(input);
+            });
+        }
+
+        function calculatePhysics() {
+            const v0 = +document.getElementById('in0')?.value || 0;
+            const v1 = +document.getElementById('in1')?.value || 0;
+            const v2 = +document.getElementById('in2')?.value || 0;
+            let res = 0;
+
+            switch(activeType) {
+                case 'speed': res = v0 / v1; break;
+                case 'motion1': res = v0 + (v1 * v2); break;
+                case 'force': res = v0 * v1; break;
+                case 'work': res = v0 * v1; break;
+                case 'power': res = v0 / v1; break;
+                case 'ke': res = 0.5 * v0 * (v1 * v1); break;
+                case 'pe': res = v0 * 9.8 * v1; break;
+                case 'ohm': res = v0 * v1; break;
+                case 'density': res = v0 / v1; break;
+                case 'wave': res = v0 * v1; break;
+            }
+            document.getElementById('resultOutput').innerText = isFinite(res) ? res.toFixed(2) : "Error";
+        }
+    </script>
+</body>
+</html>
